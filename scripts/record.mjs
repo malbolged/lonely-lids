@@ -1,0 +1,32 @@
+// Films a captioned walk through the live site, plus the cover image. usage: node scripts/record.mjs <baseUrl> <outDir>   (needs ffmpeg)
+import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+const [base, out] = process.argv.slice(2); const fdir = path.join(out, 'frames'); fs.mkdirSync(fdir, { recursive: true }); const port = 9900 + Math.floor(Math.random() * 90);
+const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, '--hide-scrollbars', '--user-data-dir=' + fs.mkdtempSync(path.join(os.tmpdir(), 'll-')), 'about:blank'], { stdio: 'ignore' }); setTimeout(() => { console.log('timeout'); chrome.kill(); process.exit(1); }, 170000);
+let ws; for (let i = 0; i < 40 && !ws; i++) { await new Promise(r => setTimeout(r, 400)); try { ws = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch { /* starting */ } }
+const s = new WebSocket(ws); await new Promise(r => (s.onopen = r)); let n = 0; const w8 = new Map(), frames = [];
+s.onmessage = e => { const m = JSON.parse(e.data); if (m.id) w8.get(m.id)?.(m.result); else if (m.method === 'Page.screencastFrame') { const f = path.join(fdir, `${String(frames.length).padStart(5, '0')}.jpg`); fs.writeFileSync(f, Buffer.from(m.params.data, 'base64')); frames.push({ f, t: m.params.metadata.timestamp }); send('Page.screencastFrameAck', { sessionId: m.params.sessionId }); } };
+const send = (method, params = {}) => new Promise(r => { const id = ++n; w8.set(id, r); s.send(JSON.stringify({ id, method, params })); }); const ev = async x => (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result?.value; const nap = t => new Promise(r => setTimeout(r, t));
+const until = async (x, t = 60000) => { const e = Date.now() + t; while (Date.now() < e) { if (await ev(x)) return true; await nap(300); } console.log('NEVER', x); return false; };
+const say = t => ev(`(()=>{let c=document.getElementById('cap');if(!c){c=document.createElement('div');c.id='cap';c.style.cssText='position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:99999;background:#35142f;color:#fff;font:600 27px "Instrument Sans Variable",sans-serif;padding:15px 28px;border-radius:18px;max-width:1080px;text-align:center;pointer-events:none';document.body.append(c)}c.textContent=${JSON.stringify(t)};c.style.display=${JSON.stringify(t)}?'block':'none'})()`);
+const see = async q => { await ev(`${q}?.scrollIntoView({behavior:'smooth',block:'center'})`); await nap(1100); };
+const click = async q => { await see(q); await ev(`(()=>{const e=${q};const r=e.getBoundingClientRect();const d=document.createElement('div');d.style.cssText='position:fixed;z-index:99998;width:46px;height:46px;border-radius:50%;background:#35142f66;border:3px solid #fff;pointer-events:none;left:'+(r.left+r.width/2-23)+'px;top:'+(r.top+r.height/2-23)+'px';document.body.append(d);setTimeout(()=>d.remove(),650)})()`); await nap(550); await ev(`${q}.click()`); };
+const top = () => ev(`scrollTo({top:0,behavior:'smooth'})`);
+await send('Page.enable'); await send('Runtime.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 672, deviceScaleFactor: 2, mobile: false });
+await send('Page.navigate', { url: base }); await until(`!!document.querySelector('.samples button')`); await nap(2500);
+fs.writeFileSync(path.join(out, 'cover.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1.5, mobile: false }); await nap(500);
+await send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080 }); const go = (id) => `document.querySelector('.samples img[src*="${id}"]').closest('button')`;
+await say('Everyone has this drawer: lids, tubs, and no idea what fits what.'); await nap(4000);
+await say('Tip it out, take one photo. Here is a sample drawer.'); await click(go('kitchen'));
+await nap(900); await say('Gemini spots every lid and tub. A Daytona sandbox measures every rim and undoes the camera tilt.'); await until(`!!document.querySelector('.couples')`); await nap(4200);
+await top(); await say('Matched by size, not by looks. The bank card in the photo gives real centimetres.'); await nap(4500);
+await say('It fits? Tell it.'); await click(`document.querySelector('.couple .yes')`); await nap(2600);
+await say('It does not? Say nope, and Convex re-pairs the whole drawer on the spot.'); await click(`document.querySelector('.couple:not(.fits) .no')`); await nap(5000);
+await say('Whoever is left single gets a lonely-hearts ad.'); await until(`!!document.querySelector('.stray')`, 15000); await see(`document.querySelector('.stray')`); await nap(5500);
+await say('Pin it to the public wall. Somewhere, a tub is waiting.'); await click(`document.querySelector('.toplink')`); await nap(5000);
+await say('It works on real photos too. Even clear plastic.'); await click(`document.querySelector('.logo')`); await nap(900); await click(go('takeaway')); await until(`!!document.querySelector('.couples')`); await nap(4500);
+await say('Photo: BrokenSphere, CC BY-SA 3.0 (Wikimedia Commons)'); await nap(2500);
+await click(`document.querySelector('.logo')`); await nap(700); await top(); await say('Lonely Lids. Built with Convex, Daytona and Sentry.'); await nap(4000);
+await send('Page.stopScreencast'); const end = frames.at(-1).t + 0.5; const list = frames.map((f, i) => `file 'frames/${path.basename(f.f)}'\nduration ${Math.max(0.01, (frames[i + 1]?.t ?? end) - f.t).toFixed(4)}`).join('\n'); fs.writeFileSync(path.join(out, 'list.txt'), list + `\nfile 'frames/${path.basename(frames.at(-1).f)}'\n`);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-vf', 'fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-movflags', '+faststart', 'demo.mp4'], { cwd: out });
+console.log(frames.length, 'frames', (end - frames[0].t).toFixed(1) + 's'); chrome.kill(); process.exit(0);

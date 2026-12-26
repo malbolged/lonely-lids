@@ -1,0 +1,35 @@
+{
+  "name": "lonely-lids",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Photograph your messy tub drawer and it finds which lid fits which tub.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p convex/tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "deploy": "npx @convex-dev/static-hosting deploy"
+  },
+  "dependencies": {
+    "@convex-dev/static-hosting": "^0.2.2",
+    "@daytona/sdk": "^2.20.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/bagel-fat-one": "^6.0.0",
+    "@fontsource/courier-prime": "^6.0.0",
+    "@sentry/node": "^11.29.0",
+    "@sentry/react": "^11.29.0",
+    "convex": "^1.52.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,35 @@
+<!doctype html><html><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><body style="margin:0;background:#000"><script type="module">
+import * as T from "three";
+import { RoomEnvironment } from '/node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+const W=1600,H=1200;
+let seed=1; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+// outline of a rounded rectangle, half sizes a,b, corner radius r
+function ring(a,b,r,n=12){r=Math.min(r,a,b);const p=[];for(const[cx,cy,s]of[[a-r,b-r,0],[-a+r,b-r,1],[-a+r,-b+r,2],[a-r,-b+r,3]])for(let i=0;i<=n;i++){const t=(s+i/n)*Math.PI/2;p.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}return p}
+function loft(w,h,r,prof){const pos=[],idx=[];const rings=prof.map(([i,y])=>ring(Math.max(.05,w/2-i),Math.max(.05,h/2-i),Math.max(.05,r-i*.6)).map(([x,z])=>[x,y,z]));const n=rings[0].length;
+ rings.forEach(g=>g.forEach(v=>pos.push(...v)));
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<n;i++){const j=(i+1)%n,a=k*n+i,b=k*n+j,c=a+n,d=b+n;idx.push(a,c,b,b,c,d)}
+ const L=(rings.length-1)*n,ci=pos.length/3;pos.push(0,prof.at(-1)[1],0);for(let i=0;i<n;i++)idx.push(L+i,ci,L+(i+1)%n);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);const q=g.toNonIndexed();q.computeVertexNormals();
+ // smooth normals except at sharp edges is overkill here; indexed normals look like moulded plastic
+ g.computeVertexNormals();return g}
+const mat=(c,o)=>new T.MeshPhysicalMaterial({color:c,roughness:.38,clearcoat:.25,clearcoatRoughness:.5,side:T.DoubleSide,transparent:o<1,opacity:o});
+function item(o){const {w,h,r}=o;const g=o.kind==='lid'
+ ?loft(w,h,r,[[0,0],[0,.9],[.12,1.1],[.75,1.1],[.95,.55],[1.6,.5],[2.0,.62]])
+ :loft(w,h,r,[[0,0],[0,.35],[.35,.4],[.4,.8],[o.t||.9,o.d-.5],[(o.t||.9)+.5,o.d],[(o.t||.9)+.9,o.d+.02]]);
+ const m=new T.Mesh(g,mat(o.c,o.o??1));m.position.set(o.x,0,o.y);m.rotation.y=o.a;m.castShadow=m.receiveShadow=true;return m}
+function floorTex(kind){const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d');
+ if(kind==='wood'){for(let i=0;i<14;i++){const y=i*2048/14;x.fillStyle=`hsl(${27+rnd()*5},${38+rnd()*8}%,${44+rnd()*9}%)`;x.fillRect(0,y,2048,2048/14);for(let k=0;k<46;k++){x.strokeStyle=`rgba(70,40,15,${.03+rnd()*.09})`;x.beginPath();const yy=y+rnd()*146;x.moveTo(0,yy);x.bezierCurveTo(600,yy+rnd()*16-8,1300,yy+rnd()*16-8,2048,yy);x.stroke()}x.fillStyle='rgba(40,20,5,.5)';x.fillRect(0,y,2048,3)}}
+ else{x.fillStyle=kind==='lino'?'#3f5b57':kind==='terra'?'#8f4a35':'#cfc8ba';x.fillRect(0,0,2048,2048);for(let i=0;i<24000;i++){x.fillStyle=`rgba(${rnd()>.5?'255,255,255':'0,0,0'},${rnd()*.1})`;x.fillRect(rnd()*2048,rnd()*2048,3,3)}if(kind==='tile'||kind==='terra'){x.strokeStyle=kind==='terra'?'#5f3022':'#a79f90';x.lineWidth=9;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*512,0);x.lineTo(i*512,2048);x.moveTo(0,i*512);x.lineTo(2048,i*512);x.stroke()}}}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+window.make=(spec)=>{seed=spec.seed||1;const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.95;document.body.replaceChildren(R.domElement);
+ const s=new T.Scene();s.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.42;
+ const f=new T.Mesh(new T.PlaneGeometry(260,260),new T.MeshStandardMaterial({map:floorTex(spec.floor),roughness:.75}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+ const l=new T.DirectionalLight('#fff2dc',2.3);l.position.set(-55,120,-45);l.castShadow=true;l.shadow.mapSize.set(4096,4096);Object.assign(l.shadow.camera,{left:-90,right:90,top:90,bottom:-90,far:300});l.shadow.radius=7;s.add(l);
+ for(const o of spec.items)s.add(item(o));
+ if(spec.card){const o=spec.card,m=new T.Mesh(loft(8.56,5.4,.32,[[0,0],[0,.08]]),new T.MeshStandardMaterial({color:'#2b4fa8',roughness:.5}));m.position.set(o.x,.02,o.y);m.rotation.y=o.a;m.castShadow=true;s.add(m)}
+ const cam=new T.PerspectiveCamera(48,W/H,1,600);const D=spec.dist||125,p=(spec.tilt||0)*Math.PI/180,q=(spec.roll||0)*Math.PI/180;cam.position.set(D*Math.sin(q),D*Math.cos(p),D*Math.sin(p));cam.up.set(0,0,-1);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+ R.render(s,cam);
+ // floor-plane outline of every item, projected: ground truth boxes
+ const truth=spec.items.concat(spec.card?[{...spec.card,kind:'card',w:8.56,h:5.4,r:.3}]:[]).map(o=>{const c=Math.cos(o.a),sn=Math.sin(o.a);const pts=ring(o.w/2,o.h/2,o.r).map(([x,z])=>{const v=new T.Vector3(o.x+x*c+z*sn,0,o.y-x*sn+z*c).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]});const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const pj=(x,z)=>{const v=new T.Vector3(o.x+x*c+z*sn,0,o.y-x*sn+z*c).project(cam);return[(v.x+1)/2,(1-v.y)/2]};return{id:o.id,kind:o.kind,pair:o.pair,w:o.w,h:o.h,d:o.d,round:o.w===o.h&&o.r>=o.w/2-.3,corners:[pj(-o.w/2,-o.h/2),pj(o.w/2,-o.h/2),pj(o.w/2,o.h/2),pj(-o.w/2,o.h/2)],box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}});
+ return{truth,jpg:R.domElement.toDataURL('image/jpeg',.9)}};window.ready=1;
+</script></body></html>

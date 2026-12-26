@@ -1,0 +1,9 @@
+node_modules
+dist
+.env*
+!.env.example
+bench*/
+*.local
+__pycache__
+sheet.jpg
+CLAUDE.md
