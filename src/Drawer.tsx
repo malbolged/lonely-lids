@@ -203,7 +203,7 @@ export default function Drawer({ slug }: { slug: string }) {
 
   return (
     <div className="drawer">
-      <div className="left">
+      <div className="left"><div className="stay">
         <Photo d={d} picked={picked} pick={pick} />
         {done && (
           <div className="under">
@@ -228,7 +228,7 @@ export default function Drawer({ slug }: { slug: string }) {
             {error && <p className="oops">{error}</p>}
           </div>
         )}
-      </div>
+      </div></div>
 
       <div className="right">
         {d.status === 'failed' ? (
