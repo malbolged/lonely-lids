@@ -27,7 +27,7 @@ Telling the two apart matters most. Judge each thing by its height, not its colo
 - "tub": a bowl or box standing several cm tall, either upside down with its smooth base facing the camera, or the right way up so you look down into it. You can see its side wall, outside or inside, on at least one side, and it throws a wider shadow.
 - "card": a bank card or similar standard plastic card, if there is one.
 Ignore everything else. For each thing return:
-{"kind":"lid|tub|card","name":"2 to 4 plain words, colour first, like 'yellow long lid'","hex":"#rrggbb main colour","round":true if its rim is a circle (seen at an angle it may look slightly oval), false if it has corners,
+{"kind":"lid|tub|card","name":"2 to 4 plain words, colour first, like 'yellow long lid'","hex":"#rrggbb main colour, or the rim's colour when the rim is coloured and the middle is white or clear","round":true if its rim is a circle (seen at an angle it may look slightly oval), false if it has corners,
 "depth":"shallow|medium|deep" for tubs only (under 5 cm, 5 to 9 cm, over 9 cm),
 "open":true for tubs only, when the tub stands the right way up and you look down into it; false when it lies upside down and you see its base,
 "box_2d":[ymin,xmin,ymax,xmax] tight around the whole thing without its shadow, 0 to 1000,
@@ -126,7 +126,9 @@ type Measured = {
   costs: { a: string; b: string; cost: number }[];
 };
 
-const openBox = () => new Daytona({ apiKey: process.env.DAYTONA_API_KEY }).v0.create({ language: 'python', ephemeral: true, autoStopInterval: 3, networkBlockAll: true }, { timeout: 60 });
+const boot = (timeout: number) => new Daytona({ apiKey: process.env.DAYTONA_API_KEY }).v0.create({ language: 'python', ephemeral: true, autoStopInterval: 3, networkBlockAll: true }, { timeout });
+// A box is normally up in seconds. If one hangs, or too many are open at once, wait a moment and ask again.
+const openBox = () => boot(20).catch(() => new Promise((r) => setTimeout(r, 4000)).then(() => boot(40)));
 type Box = Awaited<ReturnType<typeof openBox>>;
 
 async function measure(box: Box, items: Seen[]): Promise<Measured> {

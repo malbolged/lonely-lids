@@ -17,9 +17,9 @@ fs.writeFileSync(path.join(out, 'cover.png'), Buffer.from((await send('Page.capt
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1.5, mobile: false }); await nap(500);
 await send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 1920, maxHeight: 1080 }); const go = (id) => `document.querySelector('.samples img[src*="${id}"]').closest('button')`;
 await say('Everyone has this drawer: lids, tubs, and no idea what fits what.'); await nap(4000);
-await say('Tip it out, take one photo. Here is a sample drawer.'); await click(go('kitchen'));
+await say('Tip it out, take one photo. Here is a sample.'); await click(go('paints'));
 await nap(900); await say('Gemini spots every lid and tub. A Daytona sandbox measures every rim and undoes the camera tilt.'); await until(`!!document.querySelector('.couples')`); await nap(4200);
-await top(); await say('Matched by size, not by looks. The bank card in the photo gives real centimetres.'); await nap(4500);
+await top(); await say('Matched by size. Colour only settles a tie.'); await nap(4500);
 await say('It fits? Tell it.'); await click(`document.querySelector('.couple .yes')`); await nap(2600);
 await say('It does not? Say nope, and Convex re-pairs the whole drawer on the spot.'); await click(`document.querySelector('.couple:not(.fits) .no')`); await nap(5000);
 await say('Whoever is left single gets a lonely-hearts ad.'); await until(`!!document.querySelector('.stray')`, 15000); await see(`document.querySelector('.stray')`); await nap(5500);

@@ -2,15 +2,8 @@ import { useMutation } from 'convex/react';
 import { useRef, useState } from 'react';
 import { api } from '../convex/_generated/api';
 import type { Id } from '../convex/_generated/dataModel';
-import Credit from './Credit';
 import { Tub, burp, go, say, visitor } from './bits';
-
-const SAMPLES = [
-  { id: 'kitchen', name: 'The green lino' },
-  { id: 'cabin', name: 'The cabin floor' },
-  { id: 'patio', name: 'The terracotta tiles' },
-  { id: 'takeaway', name: 'The takeaway box, a real photo', aspect: 1280 / 921 },
-];
+import { SAMPLES } from './samples';
 
 // Shrink in the browser: faster upload, and redrawing drops the location data phones hide in photos.
 async function shrink(file: File) {
@@ -52,7 +45,7 @@ export default function Home() {
     }
   }
 
-  async function sample(id: string, aspect = 4 / 3) {
+  async function sample(id: string, aspect: number) {
     if (busy) return;
     burp();
     setBusy(id);
@@ -106,12 +99,19 @@ export default function Home() {
         <div className="samples">
           {SAMPLES.map((s) => (
             <button key={s.id} onClick={() => void sample(s.id, s.aspect)} disabled={!!busy} className={busy === s.id ? 'busy' : ''}>
-              <img src={`/samples/${s.id}.jpg`} alt={s.id === 'takeaway' ? 'A clear plastic tub and its lid side by side, seen from above' : 'Lids and tubs spread out on a floor, seen from above'} width="400" height="300" />
+              <img src={`/samples/${s.id}.jpg`} alt={s.alt} width="400" height="300" />
               <span>{busy === s.id ? 'Opening' : s.name}</span>
             </button>
           ))}
         </div>
-        <p className="credit">The first three are computer drawings. The takeaway box is real. <Credit /></p>
+        <p className="credit">
+          Real photos by{' '}
+          {SAMPLES.map((s, n) => (
+            <span key={s.id}>
+              <a href={s.page}>{s.by}</a> (<a href={s.terms}>{s.licence}</a>){n < SAMPLES.length - 1 ? ', ' : '. Cropped or made smaller.'}
+            </span>
+          ))}
+        </p>
       </section>
 
       <section className="how">

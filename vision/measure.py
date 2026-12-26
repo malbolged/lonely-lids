@@ -5,6 +5,7 @@ items.json is what the vision model saw: [{id, kind: lid|tub|card, round: bool, 
 corners?: 4 x [x,y] in 0..1, depth?: shallow|medium|deep, open?: bool, hex?: #rrggbb}]
 Prints one JSON object on the last line.
 """
+import colorsys
 import json
 import sys
 
@@ -244,7 +245,16 @@ def undo_lean(t, p, c, dist, cm):
 
 def misfit(a, b):
     d = max(abs(np.log(a["w"] / b["w"])), abs(np.log(a["h"] / b["h"]))) + 0.35 * abs(np.log((a["w"] * a["h"]) / (b["w"] * b["h"])))
-    return float(d + (0.5 if a["round"] != b["round"] else 0) + clash(a, b))
+    d += (0.5 if a["round"] != b["round"] else 0) + clash(a, b)
+    return float(max(0.0, d - 0.06) if d < 0.14 and kin(a, b) else d)
+
+
+def kin(a, b):
+    """A lid and a tub in the same strong colour were probably sold together. Whites, greys and clear ones prove nothing."""
+    if a["kind"] == b["kind"] or not (a.get("hex") and b.get("hex")):
+        return False
+    (h, s, _), (k, t, _) = (colorsys.rgb_to_hsv(*(int(x["hex"][i:i + 2], 16) / 255 for i in (1, 3, 5))) for x in (a, b))
+    return min(s, t) > 0.35 and min(abs(h - k), 1 - abs(h - k)) < 32 / 360
 
 
 def clash(a, b):

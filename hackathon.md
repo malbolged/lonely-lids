@@ -34,3 +34,6 @@ Designed the interface as a 1960s plastic-tub party with a lonely-hearts column,
 
 ### 2026-12-26 - working tree
 Tried real photos from the web, which broke things the drawings never did. Handles and pull tabs no longer count as part of the rim, tubs standing the right way up are corrected for being nearer the camera, matching colours break ties between equal sizes, and two things in a photo are always read as one lid and one tub (`vision/measure.py`, `convex/look.ts`). Added a real photo as a fourth sample and switched Sentry on.
+
+### 2026-12-26 - working tree
+Swapped the three drawn samples for real photos, free to reuse and credited (`src/samples.ts`). A shared strong colour now settles it when several lids fit (`vision/measure.py`; drawn-drawer scores unchanged). A sandbox that will not start is retried once (`convex/look.ts`). Removed a stray sideways scrollbar.

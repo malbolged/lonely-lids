@@ -2,6 +2,7 @@ import { useMutation, useQuery } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
 import { useState } from 'react';
 import Credit from './Credit';
+import { SAMPLES } from './samples';
 import { api } from '../convex/_generated/api';
 import type { Id } from '../convex/_generated/dataModel';
 import Ad, { cm } from './Ad';
@@ -282,8 +283,8 @@ export default function Drawer({ slug }: { slug: string }) {
           </button>
           <Link to="/" className="btn">Do another drawer</Link>
           <p className="fine">
-            {d.sample && `Sample drawer: this picture is a ${d.sample === 'takeaway' ? 'real photo' : 'computer drawing'}, and the AI’s look at it was saved from an earlier run. The measuring was done just now. `}
-            {d.sample === 'takeaway' && <><Credit />{' '}</>}
+            {d.sample && `Sample drawer: this picture is a ${SAMPLES.some((s) => s.id === d.sample) ? 'real photo' : 'computer drawing'}, and the AI’s look at it was saved from an earlier run. The measuring was done just now. `}
+            {d.sample && <><Credit id={d.sample} />{' '}</>}
             {(d.tiltDeg ?? 0) >= 1 && `Your photo was ${Math.round(d.tiltDeg!)}° off straight, so we corrected for that. `}
             {!d.hasCard && 'No bank card in the photo, so we compared sizes without centimetres.'}
           </p>

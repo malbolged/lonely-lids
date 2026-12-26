@@ -1,8 +1,11 @@
-// The one real sample photo is CC BY-SA, which asks for the author, the licence and a note of changes.
-export default function Credit() {
+import { SAMPLES } from './samples';
+
+export default function Credit({ id }: { id: string }) {
+  const s = SAMPLES.find((x) => x.id === id);
+  if (!s) return null;
   return (
     <>
-      Photo by <a href="https://commons.wikimedia.org/wiki/File:Rectangular_plastic_food_containers.JPG">BrokenSphere</a>, made smaller, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
+      Photo by <a href={s.page}>{s.by}</a>, {s.changed}, <a href={s.terms}>{s.licence}</a>.
     </>
   );
 }
